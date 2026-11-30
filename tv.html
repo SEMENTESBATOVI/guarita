@@ -108,6 +108,11 @@ em.wt.warn{color:var(--yellow)!important}em.wt.late{color:#FF8A80!important}
 .who .cheg svg{width:1.7vh;height:1.7vh;flex:none;color:var(--muted)}
 .who .cheg small{color:var(--muted);font-size:1.4vh;font-weight:700;letter-spacing:.04em}
 .who .cheg.sem{color:#FFB3AC}
+.grp.blk{display:flex;flex-wrap:wrap;align-items:center;gap:.4vh .6vw;margin-top:.2vh;padding:.7vh 1vw;background:rgba(242,210,15,.08);border-top:2px solid rgba(242,210,15,.55);border-bottom:1px solid var(--line)}
+.grp.blk .gc{background:var(--yellow);color:#231F00;border-radius:99px;min-width:2.6vh;height:2.4vh;display:inline-grid;place-items:center;font-size:1.6vh;padding:0 .5vh}
+.grp.blk .ge{display:flex;flex-wrap:wrap;gap:.4vh .4vw;margin-left:auto}
+.grp.blk .ge i{font-style:normal;font-size:1.45vh;color:var(--ink);background:#262E21;border:1px solid var(--line);border-radius:99px;padding:.1vh .6vw;letter-spacing:.02em;text-transform:none}
+.grp.blk .ge em{font-style:normal;color:var(--yellow)}
 .col.doc{border-color:rgba(75,155,232,.55)}
 .col.doc>h3{color:#9CCBFF}
 em.wt{font-style:normal;color:#9CCBFF;font-weight:700}
@@ -176,7 +181,7 @@ footer{font-size:1.6vh}
 
   <section class="grid">
     <div class="col soja"><h3>🌱 SOJA <small>carregar</small> <span class="n" id="n-c"></span></h3><div class="tot" id="t-c"></div><div class="list" id="l-c"></div></div>
-    <div class="col milho"><h3>🌽 MILHO <small>carregar</small> <span class="n" id="n-m"></span></h3><div class="tot" id="t-m"></div><div class="list" id="l-m"></div></div>
+    <div class="col milho"><h3>🌽 <span id="tit-m">MILHO</span> <small>carregar</small> <span class="n" id="n-m"></span></h3><div class="tot" id="t-m"></div><div class="list" id="l-m"></div></div>
     <div class="col doc"><h3 title="Aguardando nota fiscal">📄 AGUARDANDO NF-E <span class="n" id="n-n"></span></h3><div class="list" id="l-n"></div></div>
     <div class="col"><h3>⬇ DESCARGA <span class="n" id="n-d"></span></h3><div class="list" id="l-d"></div></div>
   </section>
@@ -218,6 +223,9 @@ function demo(){
     S("EFG5H67","ANTONIO EXEMPLO","BUNGE ALIMENTOS","PATIO",7), S("FGH6I78","DIEGO EXEMPLO","BUNGE ALIMENTOS","PATIO",6.5),
     S("GHI7J89","WILSON EXEMPLO","COFCO INTERNACIONAL","PATIO",6),S("XA11B22","RENATO EXEMPLO","COFCO INTERNACIONAL","PATIO",5.5),S("XB22C33","VITOR EXEMPLO","BUNGE ALIMENTOS","PATIO",5),S("XC33D44","ARTUR EXEMPLO","LDC","PATIO",4.5),S("XD44E55","HUGO EXEMPLO","COFCO INTERNACIONAL","PATIO",4), S("HIJ8K90","LUIZ EXEMPLO","LDC","CARREGANDO",3),
     {placa:"IJK9L01",motorista:"JORGE EXEMPLO",finalidade:"CARREGAR MILHO",empresa:"FS",status:"PATIO",chegada:h(2)},
+    {placa:"SEM1A01",motorista:"FRANCISCO EXEMPLO",finalidade:"CARREGAR SEMENTE DE SOJA",empresa:"SINOVA INOVAÇOES AGRICOLA",status:"CARREGANDO",chegada:h(2.5)},
+    {placa:"SEM2B02",motorista:"MARCELO EXEMPLO",finalidade:"CARREGAR SEMENTE DE SOJA",empresa:"",status:"PATIO",chegada:h(1)},
+    {placa:"SEM3C03",motorista:"DANIEL EXEMPLO",finalidade:"CARREGAR SEMENTE DE SOJA",empresa:"LOUIS DREYFUS",status:"CARREGANDO",chegada:h(5.5)},
     {placa:"JKL0M12",motorista:"EDSON EXEMPLO",finalidade:"CARREGAR MILHO",empresa:"LDC",status:"PATIO",chegada:h(1.5)},
     {placa:"KLM1N23",motorista:"FABIO EXEMPLO",finalidade:"CARREGAR MILHO",empresa:"FS",status:"CARREGANDO",chegada:h(3)},
     {placa:"LMN2O34",motorista:"JOSE EXEMPLO",finalidade:"CARREGAR SOJA",empresa:"COFCO INTERNACIONAL",status:"AGUARDANDO NFE",chegada:h(10),nfe:h(1)},
@@ -261,15 +269,21 @@ function lista(el, nEl, docs, semTitulo){
   const grupos=new Map();
   docs.forEach(d=>{const g=produto(d.finalidade); if(!grupos.has(g)) grupos.set(g,[]); grupos.get(g).push(d);});
   const linhas=[];
-  [...grupos.entries()].sort((a,b)=>b[1].length-a[1].length).forEach(([g,arr])=>{
+  const curtoE=e=>(e||"SEM EMPRESA").replace(/\s+(INTERNACIONAL|ALIMENTOS|BRASIL|FERTILIZANTES|INDUSTRIA|INDÚSTRIA|AGRICOLA|AGRISCIENCE|COMPANY|S\.?A\.?|S\/A|LTDA)\b.*$/,"");
+  const varios=grupos.size>1; // com um produto só, o título da coluna já diz qual é
+  // o produto principal da coluna vem primeiro; os outros (semente de soja, boi…) ficam em blocos separados
+  [...grupos.entries()].sort((a,b)=>(a[0]===semTitulo?-1:b[0]===semTitulo?1:b[1].length-a[1].length)).forEach(([g,arr])=>{
     arr.sort((a,b)=>(ORDEM[a.status]-ORDEM[b.status])||(a.chegada-b.chegada));
-    if(g!==semTitulo) linhas.push(`<div class="grp">${esc(g)}</div>`); let pos=0;
+    if(varios){ const em=new Map(); arr.forEach(d=>{const e=curtoE(d.empresa); em.set(e,(em.get(e)||0)+1);});
+      linhas.push(`<div class="grp blk"><span class="gn">${esc(g)}</span><b class="gc">${arr.length}</b><span class="ge">${[...em.entries()].sort((a,b)=>b[1]-a[1]).map(([e,n])=>`<i>${esc(e)} <em>${n}</em></i>`).join("")}</span></div>`); }
+    let pos=0;
     arr.forEach(d=>linhas.push(rowHtml(d, d.status==="PATIO"?++pos:0)));
   });
   nEl.dataset.base=docs.length?`${docs.length}`:"";
   // total por empresa no topo da coluna
   const tEl=document.getElementById("t-"+nEl.id.slice(2));
-  if(tEl){ const em=new Map(); docs.forEach(d=>{ const e=(d.empresa||"SEM EMPRESA").replace(/\s+(INTERNACIONAL|ALIMENTOS|BRASIL|FERTILIZANTES|INDUSTRIA|INDÚSTRIA|AGRICOLA|AGRISCIENCE|COMPANY|S\.?A\.?|S\/A|LTDA)\b.*$/,""); em.set(e,(em.get(e)||0)+1); });
+  if(tEl && varios){ tEl.innerHTML=""; }
+  else if(tEl){ const em=new Map(); docs.forEach(d=>{ const e=(d.empresa||"SEM EMPRESA").replace(/\s+(INTERNACIONAL|ALIMENTOS|BRASIL|FERTILIZANTES|INDUSTRIA|INDÚSTRIA|AGRICOLA|AGRISCIENCE|COMPANY|S\.?A\.?|S\/A|LTDA)\b.*$/,""); em.set(e,(em.get(e)||0)+1); });
     tEl.innerHTML=[...em.entries()].sort((a,b)=>b[1]-a[1]).map(([e,n])=>`<span>${esc(e)}<b>${n}</b></span>`).join(""); }
   return linhas;
 }
@@ -321,6 +335,10 @@ function render(){
   // Soja numa coluna; milho e os outros carregamentos (semente, boi…) na outra
   const carga=fila.filter(d=>isCarga(d.finalidade));
   pagesC=paginar($("#l-c"), lista($("#l-c"),$("#n-c"),carga.filter(d=>produto(d.finalidade)==="SOJA"),"SOJA"));
+  // título da coluna conforme o que está na fila: MILHO, MILHO / SEMENTE ou SEMENTE DE SOJA
+  const prodM=new Set(carga.filter(d=>produto(d.finalidade)!=="SOJA").map(d=>produto(d.finalidade)));
+  const temMilho=prodM.has("MILHO"), outros=[...prodM].filter(x=>x!=="MILHO");
+  $("#tit-m").textContent = !outros.length ? "MILHO" : temMilho ? (outros.some(x=>/SEMENTE/.test(x))?"MILHO / SEMENTE":"MILHO / OUTROS") : (outros.length===1?outros[0]:"OUTROS");
   pagesM=paginar($("#l-m"), lista($("#l-m"),$("#n-m"),carga.filter(d=>produto(d.finalidade)!=="SOJA"),"MILHO"));
   pagesD=paginar($("#l-d"), lista($("#l-d"),$("#n-d"),fila.filter(d=>!isCarga(d.finalidade))));
   showPage();
