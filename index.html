@@ -1138,7 +1138,7 @@ $("#form-nova").addEventListener("submit", async e=>{
   if(!fin){ toast("Escolha a finalidade.", true); $("#f-fin").focus(); return; }
   const cheg = S.chegManual ? fromLocalInput($("#f-cheg").value) : Date.now();
   if(!cheg){ toast("Informe o horário de chegada.", true); return; }
-  if(cheg>Date.now()+5*60e3){ toast("A chegada não pode ser no futuro.", true); return; }
+  if(cheg>Date.now()+15*60e3){ toast("A chegada não pode ser adiantada (data/hora no futuro).", true); return; }
   // placa que já está no pátio não pode ser registrada de novo
   const ja=S.docs.find(d=>d.placa===p && isOpen(d));
   if(ja){ toast(`A placa ${p} já está no pátio (${SLABEL[ja.status]||ja.status}${ja.chegada?", chegou "+dm(ja.chegada)+" "+hm(ja.chegada):""}). Use Editar no registro que já existe.`, true); fPlaca.focus(); return; }
@@ -1200,6 +1200,11 @@ $("#form-ed").addEventListener("submit", async e=>{
   const st=$("#e-status").value; const er=$("#ed-err");
   const bad = !placaOk(p)?"Placa fora do padrão (ABC1D23 ou ABC1234).":
     !c?"Informe a chegada.":
+    // não deixa data/hora adiantada (tolerância de 15 min para diferença de relógio)
+    (c>Date.now()+15*60e3)?"A chegada não pode ser adiantada (data/hora no futuro).":
+    (en&&en>Date.now()+15*60e3)?"A entrada não pode ser adiantada (data/hora no futuro).":
+    (sa&&sa>Date.now()+15*60e3)?"A saída não pode ser adiantada (data/hora no futuro).":
+    (nf&&nf>Date.now()+15*60e3)?"O fim do carregamento não pode ser adiantado (data/hora no futuro).":
     (en&&en<c)?"A entrada não pode ser antes da chegada.":
     (sa&&sa<c)?"A saída não pode ser antes da chegada.":
     (sa&&en&&sa<en)?"A saída não pode ser antes da entrada.":
