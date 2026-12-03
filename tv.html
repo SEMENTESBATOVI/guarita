@@ -276,6 +276,7 @@ function lista(el, nEl, docs, semTitulo){
     arr.sort((a,b)=>(ORDEM[a.status]-ORDEM[b.status])||(a.chegada-b.chegada));
     if(varios){ const em=new Map(); arr.forEach(d=>{const e=curtoE(d.empresa); em.set(e,(em.get(e)||0)+1);});
       linhas.push(`<div class="grp blk"><span class="gn">${esc(g)}</span><b class="gc">${arr.length}</b><span class="ge">${[...em.entries()].sort((a,b)=>b[1]-a[1]).map(([e,n])=>`<i>${esc(e)} <em>${n}</em></i>`).join("")}</span></div>`); }
+    else if(!semTitulo) linhas.push(`<div class="grp">${esc(g)}</div>`); // descarga: sempre mostra o produto
     let pos=0;
     arr.forEach(d=>linhas.push(rowHtml(d, d.status==="PATIO"?++pos:0)));
   });
