@@ -180,7 +180,7 @@ footer{font-size:1.6vh}
   </section>
 
   <section class="grid">
-    <div class="col soja"><h3>🌱 SOJA <small>carregar</small> <span class="n" id="n-c"></span></h3><div class="tot" id="t-c"></div><div class="list" id="l-c"></div></div>
+    <div class="col soja"><h3>🌱 <span id="tit-c">SOJA</span> <small>carregar</small> <span class="n" id="n-c"></span></h3><div class="tot" id="t-c"></div><div class="list" id="l-c"></div></div>
     <div class="col milho"><h3>🌽 <span id="tit-m">MILHO</span> <small>carregar</small> <span class="n" id="n-m"></span></h3><div class="tot" id="t-m"></div><div class="list" id="l-m"></div></div>
     <div class="col doc"><h3 title="Aguardando nota fiscal">📄 AGUARDANDO NF-E <span class="n" id="n-n"></span></h3><div class="list" id="l-n"></div></div>
     <div class="col"><h3>⬇ DESCARGA <span class="n" id="n-d"></span></h3><div class="list" id="l-d"></div></div>
@@ -334,12 +334,16 @@ function render(){
   pagesN=paginar($("#l-n"), doc.map((d,i)=>rowDoc(d,i+1)));
   // Soja numa coluna; milho e os outros carregamentos (semente, boi…) na outra
   const carga=fila.filter(d=>isCarga(d.finalidade));
-  pagesC=paginar($("#l-c"), lista($("#l-c"),$("#n-c"),carga.filter(d=>produto(d.finalidade)==="SOJA"),"SOJA"));
+  // soja e semente de soja na mesma coluna, em blocos separados (cada um com sua fila)
+  const ehSoja=d=>/^(SOJA|SEMENTE DE SOJA)$/.test(produto(d.finalidade));
+  const cSoja=carga.filter(ehSoja), pS=new Set(cSoja.map(d=>produto(d.finalidade)));
+  $("#tit-c").textContent = pS.size>1 ? "SOJA / SEMENTE" : pS.has("SEMENTE DE SOJA") ? "SEMENTE DE SOJA" : "SOJA";
+  pagesC=paginar($("#l-c"), lista($("#l-c"),$("#n-c"),cSoja,"SOJA"));
   // título da coluna conforme o que está na fila: MILHO, MILHO / SEMENTE ou SEMENTE DE SOJA
-  const prodM=new Set(carga.filter(d=>produto(d.finalidade)!=="SOJA").map(d=>produto(d.finalidade)));
+  const prodM=new Set(carga.filter(d=>!ehSoja(d)).map(d=>produto(d.finalidade)));
   const temMilho=prodM.has("MILHO"), outros=[...prodM].filter(x=>x!=="MILHO");
   $("#tit-m").textContent = !outros.length ? "MILHO" : temMilho ? (outros.some(x=>/SEMENTE/.test(x))?"MILHO / SEMENTE":"MILHO / OUTROS") : (outros.length===1?outros[0]:"OUTROS");
-  pagesM=paginar($("#l-m"), lista($("#l-m"),$("#n-m"),carga.filter(d=>produto(d.finalidade)!=="SOJA"),"MILHO"));
+  pagesM=paginar($("#l-m"), lista($("#l-m"),$("#n-m"),carga.filter(d=>!ehSoja(d)),"MILHO"));
   pagesD=paginar($("#l-d"), lista($("#l-d"),$("#n-d"),fila.filter(d=>!isCarga(d.finalidade))));
   showPage();
 }
