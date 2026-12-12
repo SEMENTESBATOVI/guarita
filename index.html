@@ -1138,7 +1138,7 @@ function mostrarBloqueio(){
   if(!b){ box.hidden=true; box.innerHTML=""; $("#btn-reg").disabled=false; return null; }
   const quem = normPlaca(fPlaca.value)===normPlaca(b.placa||"") ? `A placa <b>${esc(b.placa)}</b> está bloqueada` : `O motorista <b>${esc(b.motorista)}</b> está bloqueado`;
   box.innerHTML=`<h4>🚫 VEÍCULO BLOQUEADO</h4>
-    <p>${quem} para entrar na fazenda.</p>
+    <p>${quem} para carregamento na fazenda.</p>
     <p>Motivo: <b>${esc(b.motivo||"–")}</b></p>
     <small>Bloqueado em ${b.em?dmhm(b.em):"–"}${b.por?" por "+esc(b.por):""}. Não registre a chegada: fale com o escritório.</small>`;
   box.hidden=false; $("#btn-reg").disabled=true; return b;
