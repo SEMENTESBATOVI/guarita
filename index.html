@@ -80,6 +80,12 @@ main{padding-block:16px 40px}
 .banner{border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:10px 12px;color:var(--muted);font-size:14px}
 .banner.warn{background:var(--yellow-soft);border-color:transparent;color:var(--yellow-ink)}
 .banner.err{background:var(--red-soft);border-color:transparent;color:var(--red)}
+/* placa/motorista bloqueado */
+.bloq{border:2px solid var(--red);background:var(--red-soft);border-radius:12px;padding:12px 14px;color:var(--ink)}
+.bloq h4{margin:0 0 6px;color:var(--red);font-family:var(--f-display);font-size:20px;letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+.bloq p{margin:2px 0;font-size:14.5px}.bloq b{font-weight:700}
+.bloq small{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
+.tag-bloq{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;letter-spacing:.04em;vertical-align:middle}
 .sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .sec-h h2{font-family:var(--f-display);font-weight:700;font-size:20px;margin:0;text-transform:uppercase;letter-spacing:.04em}
 .sec-h .sub{color:var(--muted);font-size:13px}
@@ -389,6 +395,7 @@ table.hist td:nth-child(11){width:1%}
         <input id="f-placa" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="ABC1D23" required>
         <span class="hint" id="h-placa">Mercosul (ABC1D23) ou antiga (ABC1234).</span>
       </div>
+      <div class="bloq" id="bloq" hidden></div>
       <div class="field">
         <label for="f-mot">Motorista</label>
         <input id="f-mot" autocomplete="off" autocapitalize="characters" required>
@@ -466,6 +473,23 @@ table.hist td:nth-child(11){width:1%}
 </main>
 </div>
 
+<dialog id="dlg-bloq">
+  <form class="dlg" id="form-bloq" method="dialog" novalidate>
+    <div class="dlg-h"><span>🚫</span><h3>Bloquear veículo</h3><button type="button" class="btn ghost x" id="bq-close" aria-label="Fechar">✕</button></div>
+    <p class="banner" style="margin:0">Quando essa placa voltar, o sistema <b>não deixa registrar a chegada</b> e mostra o motivo para o porteiro. Para liberar depois, mude <b>ATIVO</b> para <b>NÃO</b> na aba <b>BLOQUEADOS</b> da planilha.</p>
+    <div class="row2">
+      <div class="field"><label>Placa</label><input id="bq-placa" readonly></div>
+      <div class="field"><label>Motorista</label><input id="bq-mot" readonly></div>
+    </div>
+    <label class="inline" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bq-mot-tb"> Bloquear também o motorista (mesmo vindo em outro caminhão)</label>
+    <div class="field"><label for="bq-tipo">Motivo</label>
+      <select id="bq-tipo"><option value="">Escolha…</option><option>SAIU SEM A DOCUMENTAÇÃO</option><option>MAU COMPORTAMENTO</option><option>OUTRO</option></select></div>
+    <div class="field"><label for="bq-det">Detalhe do motivo</label><textarea id="bq-det" placeholder="Ex.: saiu sem a NF-e e o ticket da balança em 12/12"></textarea></div>
+    <div class="field"><label for="bq-cod">Código para bloquear</label><input id="bq-cod" type="password" autocomplete="off" placeholder="Só a pessoa autorizada sabe"><span class="hint">Só quem tem este código consegue bloquear. Ele fica na aba CONFIG da planilha.</span></div>
+    <div class="banner err" id="bq-err" hidden></div>
+    <div class="acts"><span style="flex:1"></span><button type="button" class="btn" id="bq-cancel">Cancelar</button><button type="submit" class="btn danger" id="bq-go">🚫 Bloquear</button></div>
+  </form>
+</dialog>
 <dialog id="dlg-imp">
   <form class="dlg" id="form-imp" method="dialog" novalidate>
     <div class="dlg-h"><span>🖨</span><h3>Imprimir pátio</h3><button type="button" class="btn ghost x" id="imp-close" aria-label="Fechar">✕</button></div>
@@ -525,6 +549,7 @@ table.hist td:nth-child(11){width:1%}
     <div class="meta" id="ed-meta"></div>
     <div class="acts">
       <button type="button" class="btn danger" id="ed-del">Excluir</button>
+      <button type="button" class="btn" id="ed-bloq" title="Bloquear esta placa para as próximas chegadas">🚫 Bloquear</button>
       <button type="button" class="btn" id="ed-print" title="Imprimir ticket"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg> Imprimir</button>
       <span style="flex:1"></span>
       <button type="button" class="btn" id="ed-cancel">Cancelar</button>
@@ -611,7 +636,7 @@ async function load(quiet){
     const novos = j.registros||[];
     if(S.busy.size){ const loc={}; S.docs.forEach(d=>{ if(S.busy.has(d.id)) loc[d.id]=d; }); S.docs = novos.map(d=>loc[d.id]||d); Object.values(loc).forEach(d=>{ if(!S.docs.some(x=>x.id===d.id)) S.docs.push(d); }); }
     else S.docs = novos;
-    S.listas = j.listas||S.listas; S.dias = j.dias||S.dias;
+    S.listas = j.listas||S.listas; S.dias = j.dias||S.dias; if(j.bloqueios) S.bloqueios=j.bloqueios;
     S.loaded=true; S.offline=false; S.lastOk=Date.now();
     fillListas(); render();
   }catch(e){ S.offline=true; if(!quiet) render(); else setConn(); }
@@ -652,7 +677,7 @@ $("#form-login").addEventListener("submit", async e=>{
     if(!j.ok){ S.cod=""; h.className="hint bad"; h.textContent = j.erro==="codigo" ? "Código errado. Confira com o escritório." : (j.mensagem||"Erro na planilha."); }
     else{
       ls.set("guarita.cod",cod); ls.set("guarita.nome",nome);
-      S.docs=j.registros||[]; S.listas=j.listas||S.listas; S.dias=j.dias||S.dias; S.loaded=true; S.lastOk=Date.now();
+      S.docs=j.registros||[]; S.listas=j.listas||S.listas; S.dias=j.dias||S.dias; S.bloqueios=j.bloqueios||[]; S.loaded=true; S.lastOk=Date.now();
       enterApp();
     }
   }catch(err){ S.cod=""; h.className="hint bad"; h.textContent="Sem conexão com a planilha. Confira a internet."; }
@@ -1102,6 +1127,22 @@ document.addEventListener("click", e=>{
 document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches(".trow")) e.target.click(); });
 
 /* ---------- nova chegada ---------- */
+/* ---------- bloqueios (aba BLOQUEADOS da planilha) ---------- */
+const normNome = s => String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+function bloqueioDe(placa, mot){
+  const L=S.bloqueios||[], p=normPlaca(placa||""), m=normNome(mot);
+  return L.find(b=>p && b.placa && normPlaca(b.placa)===p) || L.find(b=>m && b.motorista && b.porMotorista && normNome(b.motorista)===m) || null;
+}
+function mostrarBloqueio(){
+  const b=bloqueioDe(fPlaca.value, $("#f-mot").value), box=$("#bloq");
+  if(!b){ box.hidden=true; box.innerHTML=""; $("#btn-reg").disabled=false; return null; }
+  const quem = normPlaca(fPlaca.value)===normPlaca(b.placa||"") ? `A placa <b>${esc(b.placa)}</b> está bloqueada` : `O motorista <b>${esc(b.motorista)}</b> está bloqueado`;
+  box.innerHTML=`<h4>🚫 VEÍCULO BLOQUEADO</h4>
+    <p>${quem} para entrar na fazenda.</p>
+    <p>Motivo: <b>${esc(b.motivo||"–")}</b></p>
+    <small>Bloqueado em ${b.em?dmhm(b.em):"–"}${b.por?" por "+esc(b.por):""}. Não registre a chegada: fale com o escritório.</small>`;
+  box.hidden=false; $("#btn-reg").disabled=true; return b;
+}
 const fPlaca=$("#f-placa");
 function resetPlacaHint(){ const h=$("#h-placa"); h.className="hint"; h.textContent="Mercosul (ABC1D23) ou antiga (ABC1234)."; }
 fPlaca.addEventListener("input", ()=>{
@@ -1119,7 +1160,9 @@ fPlaca.addEventListener("input", ()=>{
   } else { h.className="hint"; h.textContent="Primeira visita desta placa nos últimos "+S.dias+" dias."; }
   const aberto=S.docs.find(d=>d.placa===p && isOpen(d));
   if(aberto){ dup.hidden=false; dup.textContent=`${p} já está no pátio desde ${dmhm(aberto.chegada)} (${SLABEL[aberto.status]}). Não dá para registrar de novo: se ele já saiu, marque a saída no registro que está no pátio.`; }
+  mostrarBloqueio();
 });
+$("#f-mot").addEventListener("input", mostrarBloqueio);
 $("#f-fin").addEventListener("change", e=>{ const c=isCarga(e.target.value); $("#f-semordem-l").hidden=!c; if(!c) $("#f-semordem").checked=false; });
 $("#cheg-adj").addEventListener("click", ()=>{
   S.chegManual=true; const i=$("#f-cheg"); i.hidden=false; i.value=toLocalInput(Date.now());
@@ -1129,6 +1172,7 @@ function newId(){ return "A"+Date.now().toString(36).toUpperCase()+Math.random()
 let pendingId=null;
 $("#form-nova").addEventListener("submit", async e=>{
   e.preventDefault();
+  if(mostrarBloqueio()){ toast("Veículo bloqueado. Não é possível registrar a chegada.", true); return; }
   const p=normPlaca(fPlaca.value), mot=$("#f-mot").value.trim().toUpperCase(), tr=transpCad($("#f-transp").value)??normT($("#f-transp").value), fin=$("#f-fin").value, emp=empCad($("#f-emp").value)??normT($("#f-emp").value), obs=$("#f-obs").value.trim();
   if(!placaOk(p)){ toast("Confira a placa: use ABC1D23 ou ABC1234.", true); fPlaca.focus(); return; }
   if(!mot){ toast("Informe o motorista.", true); $("#f-mot").focus(); return; }
@@ -1190,6 +1234,31 @@ function openEdit(d){
   $("#ed-meta").textContent = d.atualizadoEm ? `Última alteração: ${d.atualizadoPor||"—"} em ${dmhm(d.atualizadoEm)}` : "";
   if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
 }
+const dlgB=$("#dlg-bloq");
+function abrirBloq(){
+  const d=byId(S.editing); if(!d) return;
+  $("#bq-placa").value=d.placa; $("#bq-mot").value=d.motorista||""; $("#bq-mot-tb").checked=false;
+  $("#bq-tipo").value=""; $("#bq-det").value=""; $("#bq-err").hidden=true; $("#bq-cod").value=S.codBloq||"";
+  const ja=bloqueioDe(d.placa,""); if(ja){ $("#bq-err").hidden=false; $("#bq-err").textContent=`Esta placa já está bloqueada: ${ja.motivo}`; }
+  if(dlgB.showModal) dlgB.showModal(); else dlgB.setAttribute("open","");
+}
+function fecharBloq(){ if(dlgB.close) dlgB.close(); else dlgB.removeAttribute("open"); }
+$("#ed-bloq").addEventListener("click", abrirBloq);
+$("#bq-close").addEventListener("click", fecharBloq); $("#bq-cancel").addEventListener("click", fecharBloq);
+$("#form-bloq").addEventListener("submit", async e=>{
+  e.preventDefault(); const er=$("#bq-err");
+  const tipo=$("#bq-tipo").value, det=$("#bq-det").value.trim();
+  if(!tipo){ er.hidden=false; er.textContent="Escolha o motivo."; return; }
+  if(!det){ er.hidden=false; er.textContent="Escreva o detalhe do motivo (o que aconteceu e quando)."; $("#bq-det").focus(); return; }
+  const cod=$("#bq-cod").value.trim();
+  if(!cod){ er.hidden=false; er.textContent="Digite o código para bloquear."; $("#bq-cod").focus(); return; }
+  if(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\(?\d{2}\)?\s?9?\d{4}-\d{4}/.test(det)){ er.hidden=false; er.textContent="Não coloque CPF nem telefone no motivo."; return; }
+  const b={placa:$("#bq-placa").value, motorista:$("#bq-mot").value, porMotorista:$("#bq-mot-tb").checked, motivo:tipo+" — "+det};
+  $("#bq-go").disabled=true;
+  try{ const j=await apiPost({acao:"bloquear", bloqueio:Object.assign({codBloq:cod},b)}); S.codBloq=cod; S.bloqueios=j.bloqueios||[...(S.bloqueios||[]), Object.assign({em:Date.now(),por:S.nome},b)]; fecharBloq(); toast(`Placa ${b.placa} bloqueada.`); render(); }
+  catch(err){ if(err&&err.erro==="sem_permissao"){ S.codBloq=""; $("#bq-cod").value=""; } er.hidden=false; er.textContent=(err&&err.mensagem)||"Não foi possível bloquear. Tente de novo."; }
+  finally{ $("#bq-go").disabled=false; }
+});
 function closeEdit(){ S.editing=null; if(dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
 $("#ed-close").addEventListener("click",closeEdit); $("#ed-cancel").addEventListener("click",closeEdit);
 $("#form-ed").addEventListener("submit", async e=>{
